@@ -1,5 +1,5 @@
 {
-  "name": "cartasrj",
+  "name": "metrocartas",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -16,6 +16,7 @@
     "@mui/material": "^6.0.2",
     "@vercel/speed-insights": "^1.0.12",
     "antd": "^5.20.6",
+    "date-fns": "^3.6.0",
     "firebase": "^10.13.1",
     "next": "^14.2.9",
     "react": "^18.3.1",

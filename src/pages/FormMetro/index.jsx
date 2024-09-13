@@ -43,7 +43,6 @@ const FormMetro = () => {
     if (location.state && location.state.isEdit) {
       setFormData(location.state);
     }
-    // console.log('Edit form data:', location.state); // Log de depuração
   }, [location.state]);
 
   const handleChange = (e) => {
@@ -80,9 +79,7 @@ const FormMetro = () => {
         });
       }
 
-      // console.log('formData data:', formData); // Log de depuração
       if (formData.file === null) {
-        //alert('Form submitted successfully!');
         toast.success('Formulário enviado com sucesso!');
         navigate('/metro');
         return;
@@ -97,13 +94,11 @@ const FormMetro = () => {
       const storageRef = ref(storage, `${docRef.id}/${formData.file.name}`);
       await uploadBytes(storageRef, formData.file);
 
-      //alert('Form submitted successfully!');
       toast.success('Formulário enviado com sucesso!');
       navigate('/metro');
     } catch (error) {
       console.error('Error submitting form: ', error.message);
       console.error('Error details: ', error);
-      // alert('Error submitting form');
       toast.error('Erro ao enviar o formulário', error.message);
       navigate('/metro');
     }
@@ -125,7 +120,7 @@ const FormMetro = () => {
           onChange={handleChange}
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           fullWidth
           margin="normal"
@@ -138,7 +133,7 @@ const FormMetro = () => {
           fullWidth
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           margin="normal"
         />
@@ -150,7 +145,7 @@ const FormMetro = () => {
           fullWidth
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           margin="normal"
         />
@@ -175,7 +170,7 @@ const FormMetro = () => {
           fullWidth
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           margin="normal"
         />
@@ -187,7 +182,7 @@ const FormMetro = () => {
           fullWidth
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           margin="normal"
         />
@@ -199,7 +194,7 @@ const FormMetro = () => {
           onChange={handleChange}
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           fullWidth
           margin="normal"
@@ -214,7 +209,7 @@ const FormMetro = () => {
           onChange={handleChange}
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           label="Carta em PDF"
         />

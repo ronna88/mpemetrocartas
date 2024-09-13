@@ -1,23 +1,69 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+} from 'react';
 import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
-import { auth } from './firebase'; // Certifique-se de ajustar o caminho conforme necessário
+import { auth } from './firebase';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const inactivityTimeout = useRef(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        startInactivityTimer();
+      } else {
+        clearInactivityTimer();
+      }
     });
 
     return () => unsubscribe();
   }, []);
 
+  const startInactivityTimer = () => {
+    clearInactivityTimer();
+    inactivityTimeout.current = setTimeout(() => {
+      logout();
+    }, 3600000); // 1 hora em milissegundos
+  };
+
+  const clearInactivityTimer = () => {
+    if (inactivityTimeout.current) {
+      clearTimeout(inactivityTimeout.current);
+    }
+  };
+
+  const resetInactivityTimer = () => {
+    if (user) {
+      startInactivityTimer();
+    }
+  };
+
   const logout = async () => {
     await signOut(auth);
   };
+
+  useEffect(() => {
+    const events = ['click', 'mousemove', 'keydown', 'scroll', 'touchstart'];
+    const resetTimer = () => resetInactivityTimer();
+
+    events.forEach((event) => {
+      window.addEventListener(event, resetTimer);
+    });
+
+    return () => {
+      events.forEach((event) => {
+        window.removeEventListener(event, resetTimer);
+      });
+    };
+  }, [user]);
 
   return (
     <AuthContext.Provider value={{ user, logout }}>

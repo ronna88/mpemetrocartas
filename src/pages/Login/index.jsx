@@ -35,11 +35,10 @@ const Login = () => {
   const handleLogin = async () => {
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // alert('Login successful');
       toast.success('Login concluído com sucesso');
     } catch (error) {
-      // alert(error.message);
       toast.error(error.message);
+      console.log(error);
     }
   };
 
@@ -59,6 +58,7 @@ const Login = () => {
       toast.success('Email de recuperação de senha enviado!');
     } catch (error) {
       toast.error(error.message);
+      console.log(error);
     }
   };
 

@@ -43,7 +43,6 @@ const FormMpe = () => {
     if (location.state && location.state.isEdit) {
       setFormData(location.state);
     }
-    console.log('Edit form data:', location.state); // Log de depuração
   }, [location.state]);
 
   const handleChange = (e) => {
@@ -80,7 +79,6 @@ const FormMpe = () => {
       }
 
       if (formData.file === null) {
-        // alert('Form submitted successfully!');
         toast.success('Formulário enviado com sucesso!');
         navigate('/');
         return;
@@ -95,13 +93,11 @@ const FormMpe = () => {
       const storageRef = ref(storage, `${docRef.id}/${formData.file.name}`);
       await uploadBytes(storageRef, formData.file);
 
-      // alert('Form submitted successfully!');
       toast.success('Formulário enviado com sucesso!');
       navigate('/');
     } catch (error) {
       console.error('Error submitting form: ', error.message);
       console.error('Error details: ', error);
-      // alert('Error submitting form');
       toast.error('Erro ao enviar o formulário');
       navigate('/');
     }
@@ -123,7 +119,7 @@ const FormMpe = () => {
           onChange={handleChange}
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           fullWidth
           margin="normal"
@@ -136,7 +132,7 @@ const FormMpe = () => {
           fullWidth
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           margin="normal"
         />
@@ -148,7 +144,7 @@ const FormMpe = () => {
           fullWidth
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           margin="normal"
         />
@@ -160,7 +156,7 @@ const FormMpe = () => {
           fullWidth
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           margin="normal"
         />
@@ -185,7 +181,7 @@ const FormMpe = () => {
           fullWidth
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           margin="normal"
         />
@@ -199,7 +195,7 @@ const FormMpe = () => {
           onChange={handleChange}
           InputLabelProps={{
             shrink: true,
-            style: { fontWeight: 'bold' }, // Define o rótulo em negrito
+            style: { fontWeight: 'bold' },
           }}
           label="Carta em PDF"
         />

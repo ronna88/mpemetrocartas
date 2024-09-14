@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import algoliasearch from 'algoliasearch';
 import {
   Table,
   TableBody,
@@ -18,6 +19,8 @@ import {
   getFirestore,
   collection,
   getDocs,
+  getDoc,
+  doc,
   query,
   orderBy,
   where,
@@ -41,6 +44,13 @@ import { ptBR } from 'date-fns/locale';
 const db = getFirestore(app);
 const storage = getStorage(app);
 
+// Configuração do Algolia
+const searchClient = algoliasearch(
+  import.meta.env.VITE_ALGOLIA_APP_ID,
+  import.meta.env.VITE_ALGOLIA_API_KEY
+);
+const index = searchClient.initIndex(import.meta.env.VITE_ALGOLIA_INDEX_METRO);
+
 const TableMetroMpe = () => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,6 +62,7 @@ const TableMetroMpe = () => {
   const [firstDoc, setFirstDoc] = useState(null);
   const [lastDoc, setLastDoc] = useState(null);
   const [hasMore, setHasMore] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -177,8 +188,71 @@ const TableMetroMpe = () => {
     setEndDate(event.target.value);
   };
 
-  const handleSearch = () => {
-    fetchData(startDate, endDate);
+  const handleSearch = async () => {
+    setLoading(true);
+    try {
+      const algoliaResults = await index.search(searchQuery, {
+        attributesToRetrieve: ['objectID', 'subject'],
+        hitsPerPage: rowsPerPage,
+      });
+
+      const algoliaIds = algoliaResults.hits.map((hit) => hit.objectID);
+
+      console.log('Algolia IDs:', algoliaIds);
+      const q = query(
+        collection(db, 'formMetro'),
+        where('__name__', 'in', algoliaIds)
+      );
+
+      let data2 = [];
+      for (let i = 0; i < algoliaIds.length; i++) {
+        console.log('Algolia ID:', algoliaIds[i]);
+        const docSnap = await getDoc(doc(db, 'formMetro', algoliaIds[i]));
+        data2.push(docSnap.data());
+      }
+
+      const querySnapshot = await getDocs(q);
+      const data = await Promise.all(
+        querySnapshot.docs.map(async (doc) => {
+          const docData = doc.data();
+          const folderRef = ref(storage, `${doc.id}/`);
+          let fileUrl = null;
+          try {
+            const listResult = await listAll(folderRef);
+            if (listResult.items.length > 0) {
+              const fileRef = listResult.items[0];
+              fileUrl = await getDownloadURL(fileRef);
+            }
+          } catch (error) {
+            if (error.code === 'storage/object-not-found') {
+              console.log(`File not found for document ${doc.id}`);
+              toast.error('Arquivo não encontrado!');
+            } else {
+              throw error;
+            }
+          }
+
+          return {
+            id: doc.id,
+            date: docData.date,
+            letterNumber: docData.letterNumber,
+            subject: docData.subject,
+            receiver: docData.receiver,
+            responseRequired: docData.responseRequired,
+            responseLetterNumber: docData.responseLetterNumber,
+            fileUrl: fileUrl,
+          };
+        })
+      );
+
+      setRows(data2);
+      setLoading(false);
+    } catch (err) {
+      console.error('Error fetching data:', err);
+      toast.error('Erro ao buscar dados!');
+      setError(err);
+      setLoading(false);
+    }
   };
 
   if (loading) {
@@ -240,6 +314,35 @@ const TableMetroMpe = () => {
           style={{ marginLeft: '10px', width: '200px' }}
         >
           Buscar
+        </Button>
+      </Box>
+      <Box
+        display="flex"
+        alignItems="center"
+        marginBottom="20px"
+        style={{
+          display: 'flex',
+          marginLeft: 'auto',
+          marginRight: 'auto',
+          width: '50%',
+        }}
+      >
+        <TextField
+          label="Pesquisar Assunto"
+          type="text"
+          variant="outlined"
+          fullWidth
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          style={{ marginRight: '10px' }}
+        />
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={handleSearch}
+          style={{ width: '200px' }}
+        >
+          Pesquisar
         </Button>
       </Box>
       <TableContainer component={Paper}>

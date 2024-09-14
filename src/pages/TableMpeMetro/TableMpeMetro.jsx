@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import algoliasearch from 'algoliasearch';
 import {
   Table,
   TableBody,
@@ -9,9 +10,24 @@ import {
   Paper,
   Button,
   IconButton,
+  TablePagination,
+  TextField,
+  Box,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
-import { getFirestore, collection, getDocs } from 'firebase/firestore';
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  getDoc,
+  doc,
+  query,
+  orderBy,
+  where,
+  limit,
+  startAfter,
+  endBefore,
+} from 'firebase/firestore';
 import {
   getStorage,
   ref,
@@ -22,67 +38,111 @@ import {
 import { app } from '../../services/firebase';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 const db = getFirestore(app);
 const storage = getStorage(app);
+
+// Configuração do Algolia
+const searchClient = algoliasearch(
+  import.meta.env.VITE_ALGOLIA_APP_ID,
+  import.meta.env.VITE_ALGOLIA_API_KEY
+);
+const index = searchClient.initIndex(import.meta.env.VITE_ALGOLIA_INDEX);
 
 const TableMpeMetro = () => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [firstDoc, setFirstDoc] = useState(null);
+  const [lastDoc, setLastDoc] = useState(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const querySnapshot = await getDocs(collection(db, 'formMpe'));
-        const data = await Promise.all(
-          querySnapshot.docs.map(async (doc) => {
-            const docData = doc.data();
-            // console.log('Document data:', docData); // Log de depuração
-
-            const folderRef = ref(storage, `${doc.id}/`);
-            // console.log('Folder ref:', folderRef); // Log de depuração
-            let fileUrl = null;
-            try {
-              const listResult = await listAll(folderRef);
-              if (listResult.items.length > 0) {
-                const fileRef = listResult.items[0]; // Pega o primeiro arquivo na pasta
-                fileUrl = await getDownloadURL(fileRef);
-              }
-            } catch (error) {
-              if (error.code === 'storage/object-not-found') {
-                console.log(`File not found for document ${doc.id}`);
-                toast.error('Arquivo não encontrado!');
-              } else {
-                throw error;
-              }
-            }
-
-            return {
-              id: doc.id,
-              date: docData.date,
-              letterNumber: docData.letterNumber,
-              subject: docData.subject,
-              responseRequired: docData.responseRequired,
-              responseLetterNumber: docData.responseLetterNumber,
-              fileUrl: fileUrl,
-            };
-          })
-        );
-
-        setRows(data);
-        setLoading(false);
-      } catch (err) {
-        console.error('Error fetching data:', err);
-        toast.error('Erro ao buscar dados!');
-        setError(err);
-        setLoading(false);
-      }
-    };
-
     fetchData();
-  }, []);
+  }, [page]);
+
+  const fetchData = async (start = '', end = '', back = false) => {
+    setLoading(true);
+    try {
+      let q;
+      if (start && end) {
+        q = query(
+          collection(db, 'formMpe'),
+          where('date', '>=', start),
+          where('date', '<=', end),
+          orderBy('date', 'desc'),
+          limit(rowsPerPage + 1)
+        );
+      } else {
+        q = query(
+          collection(db, 'formMpe'),
+          orderBy('date', 'desc'),
+          limit(rowsPerPage + 1)
+        );
+      }
+
+      if (back) {
+        q = query(q, endBefore(firstDoc));
+      } else {
+        if (lastDoc) {
+          q = query(q, startAfter(lastDoc));
+        }
+      }
+
+      const querySnapshot = await getDocs(q);
+      const data = await Promise.all(
+        querySnapshot.docs.map(async (doc) => {
+          const docData = doc.data();
+          const folderRef = ref(storage, `${doc.id}/`);
+          let fileUrl = null;
+          try {
+            const listResult = await listAll(folderRef);
+            if (listResult.items.length > 0) {
+              const fileRef = listResult.items[0];
+              fileUrl = await getDownloadURL(fileRef);
+            }
+          } catch (error) {
+            if (error.code === 'storage/object-not-found') {
+              console.log(`File not found for document ${doc.id}`);
+              toast.error('Arquivo não encontrado!');
+            } else {
+              throw error;
+            }
+          }
+
+          return {
+            id: doc.id,
+            date: docData.date,
+            letterNumber: docData.letterNumber,
+            subject: docData.subject,
+            sender: docData.sender,
+            responseRequired: docData.responseRequired,
+            responseLetterNumber: docData.responseLetterNumber,
+            fileUrl: fileUrl,
+          };
+        })
+      );
+
+      setRows(data);
+      setFirstDoc(querySnapshot.docs[1]);
+      setLastDoc(querySnapshot.docs[querySnapshot.docs.length - 2]);
+      setHasMore(querySnapshot.docs.length > rowsPerPage);
+      setLoading(false);
+    } catch (err) {
+      console.error('Error fetching data:', err);
+      toast.error('Erro ao buscar dados!');
+      setError(err);
+      setLoading(false);
+    }
+  };
 
   const handleFileUpload = async (e, docId) => {
     const file = e.target.files[0];
@@ -91,18 +151,109 @@ const TableMpeMetro = () => {
     const storageRef = ref(storage, `${docId}/${file.name}`);
     try {
       await uploadBytes(storageRef, file);
-      // alert('File uploaded successfully!');
       toast.success('Arquivo enviado com sucesso!');
-      window.location.reload(); // Reload the page to update the table
+      window.location.reload();
     } catch (error) {
       console.error('Error uploading file: ', error);
-      // alert('Error uploading file');
       toast.error('Erro ao enviar arquivo!');
     }
   };
 
   const handleEdit = (row) => {
     navigate('/new', { state: { ...row, isEdit: true } });
+  };
+
+  const handleChangePage = (event, newPage) => {
+    if (newPage > page && hasMore) {
+      fetchData(startDate, endDate, false);
+    }
+    if (newPage < page) {
+      setLastDoc(null);
+
+      fetchData(startDate, endDate, true);
+    }
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
+  const handleStartDateChange = (event) => {
+    setStartDate(event.target.value);
+  };
+
+  const handleEndDateChange = (event) => {
+    setEndDate(event.target.value);
+  };
+
+  const handleSearch = async () => {
+    setLoading(true);
+    try {
+      const algoliaResults = await index.search(searchQuery, {
+        attributesToRetrieve: ['objectID', 'subject'],
+        hitsPerPage: rowsPerPage,
+      });
+
+      console.log('Algolia results:', algoliaResults);
+      const algoliaIds = algoliaResults.hits.map((hit) => hit.objectID);
+
+      console.log('Algolia IDs:', algoliaIds);
+      const q = query(
+        collection(db, 'formMpe'),
+        where('__name__', 'in', algoliaIds)
+      );
+
+      let data2 = [];
+      for (let i = 0; i < algoliaIds.length; i++) {
+        console.log('Algolia ID:', algoliaIds[i]);
+        const docSnap = await getDoc(doc(db, 'formMpe', algoliaIds[i]));
+        data2.push(docSnap.data());
+      }
+
+      const querySnapshot = await getDocs(q);
+      const data = await Promise.all(
+        querySnapshot.docs.map(async (doc) => {
+          const docData = doc.data();
+          const folderRef = ref(storage, `${doc.id}/`);
+          let fileUrl = null;
+          try {
+            const listResult = await listAll(folderRef);
+            if (listResult.items.length > 0) {
+              const fileRef = listResult.items[0];
+              fileUrl = await getDownloadURL(fileRef);
+            }
+          } catch (error) {
+            if (error.code === 'storage/object-not-found') {
+              console.log(`File not found for document ${doc.id}`);
+              toast.error('Arquivo não encontrado!');
+            } else {
+              throw error;
+            }
+          }
+
+          return {
+            id: doc.id,
+            date: docData.date,
+            letterNumber: docData.letterNumber,
+            subject: docData.subject,
+            receiver: docData.receiver,
+            responseRequired: docData.responseRequired,
+            responseLetterNumber: docData.responseLetterNumber,
+            fileUrl: fileUrl,
+          };
+        })
+      );
+
+      setRows(data2);
+      setLoading(false);
+    } catch (err) {
+      console.error('Error fetching data:', err);
+      toast.error('Erro ao buscar dados!');
+      setError(err);
+      setLoading(false);
+    }
   };
 
   if (loading) {
@@ -123,6 +274,78 @@ const TableMpeMetro = () => {
       >
         Criar Nova Carta
       </Button>
+      <Box
+        display="flex"
+        alignItems="center"
+        marginBottom="20px"
+        style={{
+          display: 'flex',
+          marginLeft: 'auto',
+          marginRight: 'auto',
+          width: '50%',
+        }}
+      >
+        <TextField
+          label="Data de Início"
+          type="date"
+          variant="outlined"
+          fullWidth
+          value={startDate}
+          onChange={handleStartDateChange}
+          InputLabelProps={{
+            shrink: true,
+          }}
+        />
+        <TextField
+          label="Data de Fim"
+          type="date"
+          variant="outlined"
+          fullWidth
+          value={endDate}
+          onChange={handleEndDateChange}
+          InputLabelProps={{
+            shrink: true,
+          }}
+          style={{ marginLeft: '10px' }}
+        />
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={handleSearch}
+          style={{ marginLeft: '10px', width: '200px' }}
+        >
+          Buscar
+        </Button>
+      </Box>
+      <Box
+        display="flex"
+        alignItems="center"
+        marginBottom="20px"
+        style={{
+          display: 'flex',
+          marginLeft: 'auto',
+          marginRight: 'auto',
+          width: '50%',
+        }}
+      >
+        <TextField
+          label="Pesquisar Assunto"
+          type="text"
+          variant="outlined"
+          fullWidth
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          style={{ marginRight: '10px' }}
+        />
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={handleSearch}
+          style={{ width: '200px' }}
+        >
+          Pesquisar
+        </Button>
+      </Box>
       <TableContainer component={Paper}>
         <Table>
           <TableHead>
@@ -196,6 +419,17 @@ const TableMpeMetro = () => {
           </TableBody>
         </Table>
       </TableContainer>
+      <TablePagination
+        rowsPerPageOptions={[5, 10, 20, 50]}
+        component="div"
+        count={-1}
+        rowsPerPage={rowsPerPage}
+        page={page}
+        onPageChange={handleChangePage}
+        onRowsPerPageChange={handleChangeRowsPerPage}
+        nextIconButtonProps={{ disabled: !hasMore }}
+        backIconButtonProps={{ disabled: page === 0 }}
+      />
     </div>
   );
 };

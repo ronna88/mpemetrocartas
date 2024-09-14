@@ -40,6 +40,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useAuth } from '../../services/auth';
 
 const db = getFirestore(app);
 const storage = getStorage(app);
@@ -63,6 +64,7 @@ const TableMpeMetro = () => {
   const [lastDoc, setLastDoc] = useState(null);
   const [hasMore, setHasMore] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const { user, role } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -266,14 +268,16 @@ const TableMpeMetro = () => {
 
   return (
     <div style={{ marginTop: '8rem' }}>
-      <Button
-        variant="contained"
-        color="primary"
-        onClick={() => navigate('/new')}
-        style={{ marginBottom: '20px' }}
-      >
-        Criar Nova Carta
-      </Button>
+      {role === 'editor' && (
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={() => navigate('/new')}
+          style={{ marginBottom: '20px' }}
+        >
+          Criar Nova Carta
+        </Button>
+      )}
       <Box
         display="flex"
         alignItems="center"
@@ -384,9 +388,11 @@ const TableMpeMetro = () => {
                   {row.responseLetterNumber}
                 </TableCell>
                 <TableCell style={{ textAlign: 'center' }}>
-                  <IconButton onClick={() => handleEdit(row)}>
-                    <EditIcon />
-                  </IconButton>
+                  {role === 'editor' && (
+                    <IconButton onClick={() => handleEdit(row)}>
+                      <EditIcon />
+                    </IconButton>
+                  )}
                 </TableCell>
                 <TableCell style={{ textAlign: 'right' }}>
                   {row.fileUrl ? (
@@ -399,19 +405,21 @@ const TableMpeMetro = () => {
                       Visualizar Carta
                     </Button>
                   ) : (
-                    <Button
-                      variant="contained"
-                      component="label"
-                      color="secondary"
-                    >
-                      Inserir Carta
-                      <input
-                        type="file"
-                        accept="application/pdf"
-                        hidden
-                        onChange={(e) => handleFileUpload(e, row.id)}
-                      />
-                    </Button>
+                    role === 'editor' && (
+                      <Button
+                        variant="contained"
+                        component="label"
+                        color="secondary"
+                      >
+                        Inserir Carta
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          hidden
+                          onChange={(e) => handleFileUpload(e, row.id)}
+                        />
+                      </Button>
+                    )
                   )}
                 </TableCell>
               </TableRow>

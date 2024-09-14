@@ -12,12 +12,6 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_MEASUREMENT_ID,
 };
 
-for (const [key, value] of Object.entries(firebaseConfig)) {
-  if (!value) {
-    console.error(`Missing Firebase configuration value: ${key}`);
-  }
-}
-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const analytics = getAnalytics(app);

@@ -372,7 +372,7 @@ const TableMetroMpe = () => {
             {rows.map((row) => (
               <TableRow key={row.id}>
                 <TableCell style={{ textAlign: 'center' }}>
-                  {row.date}
+                  {format(parseISO(row.date), 'dd/MM/yyyy', { locale: ptBR })}
                 </TableCell>
                 <TableCell style={{ textAlign: 'center' }}>
                   {row.letterNumber}

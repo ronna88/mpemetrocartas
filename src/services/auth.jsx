@@ -12,15 +12,23 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [role, setRole] = useState(null);
   const inactivityTimeout = useRef(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
+        const editors = import.meta.env.VITE_EDITORS.split(',');
+        if (editors.includes(currentUser.email)) {
+          setRole('editor');
+        } else {
+          setRole('viewer');
+        }
         startInactivityTimer();
       } else {
         clearInactivityTimer();
+        setRole(null);
       }
     });
 
@@ -66,7 +74,7 @@ export const AuthProvider = ({ children }) => {
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, logout }}>
+    <AuthContext.Provider value={{ user, role, logout }}>
       {children}
     </AuthContext.Provider>
   );

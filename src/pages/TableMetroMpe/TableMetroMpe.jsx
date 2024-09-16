@@ -15,6 +15,7 @@ import {
   Box,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
+import TrashIcon from '@mui/icons-material/Delete';
 import {
   getFirestore,
   collection,
@@ -27,6 +28,7 @@ import {
   limit,
   startAfter,
   endBefore,
+  deleteDoc,
 } from 'firebase/firestore';
 import {
   getStorage,
@@ -147,6 +149,8 @@ const TableMetroMpe = () => {
   };
 
   const handleFileUpload = async (e, docId) => {
+    console.log('docId', docId);
+    console.log('Upload file', e.target.files[0]);
     const file = e.target.files[0];
     if (!file) return;
 
@@ -163,6 +167,20 @@ const TableMetroMpe = () => {
 
   const handleEdit = (row) => {
     navigate('/metro/new', { state: { ...row, isEdit: true } });
+  };
+
+  const handleDelete = async (row) => {
+    if (window.confirm('Deseja realmente excluir esta carta?')) {
+      try {
+        await deleteDoc(doc(db, 'formMetro', row.id));
+        toast.success('Carta excluída com sucesso!');
+        navigate('/metro');
+        setRows(rows.filter((r) => r.id !== row.id));
+      } catch (error) {
+        console.error('Error deleting document: ', error);
+        toast.error('Erro ao excluir carta!');
+      }
+    }
   };
 
   const handleChangePage = (event, newPage) => {
@@ -256,6 +274,8 @@ const TableMetroMpe = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {}, [rows]);
 
   if (loading) {
     return <div>Loading...</div>;
@@ -360,7 +380,9 @@ const TableMetroMpe = () => {
               <TableCell style={{ textAlign: 'left' }}>
                 Nº da Carta Resposta
               </TableCell>
-              <TableCell style={{ textAlign: 'center' }}>Editar</TableCell>
+              <TableCell style={{ textAlign: 'center' }}>
+                Editar / Excluir
+              </TableCell>
               <TableCell style={{ textAlign: 'right' }}>
                 Visualizar Carta
               </TableCell>
@@ -386,9 +408,14 @@ const TableMetroMpe = () => {
                 </TableCell>
                 <TableCell style={{ textAlign: 'center' }}>
                   {role === 'editor' && (
-                    <IconButton onClick={() => handleEdit(row)}>
-                      <EditIcon />
-                    </IconButton>
+                    <>
+                      <IconButton onClick={() => handleEdit(row)}>
+                        <EditIcon />
+                      </IconButton>
+                      <IconButton onClick={() => handleDelete(row)}>
+                        <TrashIcon />
+                      </IconButton>
+                    </>
                   )}
                 </TableCell>
                 <TableCell style={{ textAlign: 'right' }}>

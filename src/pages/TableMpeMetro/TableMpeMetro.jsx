@@ -27,6 +27,7 @@ import {
   limit,
   startAfter,
   endBefore,
+  deleteDoc,
 } from 'firebase/firestore';
 import {
   getStorage,
@@ -163,6 +164,20 @@ const TableMpeMetro = () => {
 
   const handleEdit = (row) => {
     navigate('/new', { state: { ...row, isEdit: true } });
+  };
+
+  const handleDelete = async (row) => {
+    if (window.confirm('Deseja realmente excluir esta carta?')) {
+      try {
+        await deleteDoc(doc(db, 'formMpe', row.id));
+        toast.success('Carta excluída com sucesso!');
+        navigate('/');
+        setRows(rows.filter((r) => r.id !== row.id));
+      } catch (error) {
+        console.error('Error deleting document: ', error);
+        toast.error('Erro ao excluir carta!');
+      }
+    }
   };
 
   const handleChangePage = (event, newPage) => {
@@ -361,7 +376,9 @@ const TableMpeMetro = () => {
               <TableCell style={{ textAlign: 'left' }}>
                 Nº da Carta Resposta
               </TableCell>
-              <TableCell style={{ textAlign: 'center' }}>Editar</TableCell>
+              <TableCell style={{ textAlign: 'center' }}>
+                Editar / Excluir
+              </TableCell>
               <TableCell style={{ textAlign: 'right' }}>
                 Visualizar Carta
               </TableCell>
@@ -387,9 +404,14 @@ const TableMpeMetro = () => {
                 </TableCell>
                 <TableCell style={{ textAlign: 'center' }}>
                   {role === 'editor' && (
-                    <IconButton onClick={() => handleEdit(row)}>
-                      <EditIcon />
-                    </IconButton>
+                    <>
+                      <IconButton onClick={() => handleEdit(row)}>
+                        <EditIcon />
+                      </IconButton>
+                      <IconButton onClick={() => handleDelete(row)}>
+                        <TrashIcon />
+                      </IconButton>
+                    </>
                   )}
                 </TableCell>
                 <TableCell style={{ textAlign: 'right' }}>

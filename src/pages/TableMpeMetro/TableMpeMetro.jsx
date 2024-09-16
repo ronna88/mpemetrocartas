@@ -177,6 +177,21 @@ const TableMpeMetro = () => {
         console.error('Error deleting document: ', error);
         toast.error('Erro ao excluir carta!');
       }
+
+      if (row.fileUrl) {
+        const folderRef = ref(storage, `${row.id}/`);
+        try {
+          const listResult = await listAll(folderRef);
+          const deletePromises = listResult.items.map((item) =>
+            deleteObject(item)
+          );
+          await Promise.all(deletePromises);
+          toast.success('Carta excluída com sucesso!');
+        } catch (error) {
+          console.error('Error deleting folder: ', error);
+          toast.error('Erro ao excluir pasta!');
+        }
+      }
     }
   };
 

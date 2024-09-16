@@ -355,12 +355,10 @@ const TableMpeMetro = () => {
           <TableHead>
             <TableRow>
               <TableCell style={{ textAlign: 'center' }}>Data</TableCell>
-              <TableCell style={{ textAlign: 'center' }}>Nº da Carta</TableCell>
-              <TableCell style={{ textAlign: 'center' }}>Assunto</TableCell>
-              <TableCell style={{ textAlign: 'center' }}>
-                Cabe Resposta
-              </TableCell>
-              <TableCell style={{ textAlign: 'center' }}>
+              <TableCell style={{ textAlign: 'left' }}>Nº da Carta</TableCell>
+              <TableCell style={{ textAlign: 'left' }}>Assunto</TableCell>
+              <TableCell style={{ textAlign: 'left' }}>Emitente</TableCell>
+              <TableCell style={{ textAlign: 'left' }}>
                 Nº da Carta Resposta
               </TableCell>
               <TableCell style={{ textAlign: 'center' }}>Editar</TableCell>
@@ -375,16 +373,16 @@ const TableMpeMetro = () => {
                 <TableCell style={{ textAlign: 'center' }}>
                   {format(parseISO(row.date), 'dd/MM/yyyy', { locale: ptBR })}
                 </TableCell>
-                <TableCell style={{ textAlign: 'center' }}>
+                <TableCell style={{ textAlign: 'left' }}>
                   {row.letterNumber}
                 </TableCell>
-                <TableCell style={{ textAlign: 'center' }}>
+                <TableCell style={{ textAlign: 'left' }}>
                   {row.subject}
                 </TableCell>
-                <TableCell style={{ textAlign: 'center' }}>
-                  {row.responseRequired === 'yes' ? 'Sim' : 'Não'}
+                <TableCell style={{ textAlign: 'left' }}>
+                  {row.sender}
                 </TableCell>
-                <TableCell style={{ textAlign: 'center' }}>
+                <TableCell style={{ textAlign: 'left' }}>
                   {row.responseLetterNumber}
                 </TableCell>
                 <TableCell style={{ textAlign: 'center' }}>

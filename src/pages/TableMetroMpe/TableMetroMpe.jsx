@@ -258,7 +258,7 @@ const TableMetroMpe = () => {
             if (listResult.items.length > 0) {
               const fileRef = listResult.items[0];
               fileUrl = await getDownloadURL(fileRef);
-              console.log('fileUrl: ' + fileUrl);
+              // console.log('fileUrl: ' + fileUrl);
             }
           } catch (error) {
             if (error.code === 'storage/object-not-found') {

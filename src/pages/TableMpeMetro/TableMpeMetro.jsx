@@ -239,11 +239,11 @@ const TableMpeMetro = () => {
       );
 
       let data2 = [];
-      for (let i = 0; i < algoliaIds.length; i++) {
+      /* for (let i = 0; i < algoliaIds.length; i++) {
         console.log('Algolia ID:', algoliaIds[i]);
         const docSnap = await getDoc(doc(db, 'formMpe', algoliaIds[i]));
         data2.push(docSnap.data());
-      }
+      } */
 
       const querySnapshot = await getDocs(q);
       const data = await Promise.all(
@@ -266,7 +266,7 @@ const TableMpeMetro = () => {
             }
           }
 
-          return {
+          data2.push({
             id: doc.id,
             date: docData.date,
             letterNumber: docData.letterNumber,
@@ -275,7 +275,7 @@ const TableMpeMetro = () => {
             responseRequired: docData.responseRequired,
             responseLetterNumber: docData.responseLetterNumber,
             fileUrl: fileUrl,
-          };
+          });
         })
       );
 

@@ -227,10 +227,11 @@ const TableMetroMpe = () => {
     setLoading(true);
     try {
       const algoliaResults = await index.search(searchQuery, {
-        attributesToRetrieve: ['objectID', 'subject'],
+        attributesToRetrieve: ['objectID', 'subject', 'letterNumber'],
         hitsPerPage: rowsPerPage,
       });
 
+      console.log('Algolia results:', algoliaResults);
       const algoliaIds = algoliaResults.hits.map((hit) => hit.objectID);
 
       console.log('Algolia IDs:', algoliaIds);
@@ -240,11 +241,11 @@ const TableMetroMpe = () => {
       );
 
       let data2 = [];
-      for (let i = 0; i < algoliaIds.length; i++) {
-        console.log('Algolia ID:', algoliaIds[i]);
+      /* for (let i = 0; i < algoliaIds.length; i++) {
+        console.log('Search Doc - Algolia ID:', algoliaIds[i]);
         const docSnap = await getDoc(doc(db, 'formMetro', algoliaIds[i]));
         data2.push(docSnap.data());
-      }
+      } */
 
       const querySnapshot = await getDocs(q);
       const data = await Promise.all(
@@ -257,6 +258,7 @@ const TableMetroMpe = () => {
             if (listResult.items.length > 0) {
               const fileRef = listResult.items[0];
               fileUrl = await getDownloadURL(fileRef);
+              // console.log('fileUrl: ' + fileUrl);
             }
           } catch (error) {
             if (error.code === 'storage/object-not-found') {
@@ -267,7 +269,7 @@ const TableMetroMpe = () => {
             }
           }
 
-          return {
+          data2.push({
             id: doc.id,
             date: docData.date,
             letterNumber: docData.letterNumber,
@@ -276,7 +278,7 @@ const TableMetroMpe = () => {
             responseRequired: docData.responseRequired,
             responseLetterNumber: docData.responseLetterNumber,
             fileUrl: fileUrl,
-          };
+          });
         })
       );
 

@@ -247,6 +247,7 @@ const TableMetroMpe = () => {
         data2.push(docSnap.data());
       }
 
+      console.log('Data2:', data2);
       const querySnapshot = await getDocs(q);
       const data = await Promise.all(
         querySnapshot.docs.map(async (doc) => {

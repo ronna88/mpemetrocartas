@@ -270,7 +270,7 @@ const TableMetroMpe = () => {
             }
           }
 
-          return {
+          let a = {
             id: doc.id,
             date: docData.date,
             letterNumber: docData.letterNumber,
@@ -280,6 +280,8 @@ const TableMetroMpe = () => {
             responseLetterNumber: docData.responseLetterNumber,
             fileUrl: fileUrl,
           };
+
+          console.log(a);
         })
       );
 

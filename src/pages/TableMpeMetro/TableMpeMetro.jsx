@@ -225,7 +225,7 @@ const TableMpeMetro = () => {
     setLoading(true);
     try {
       const algoliaResults = await index.search(searchQuery, {
-        attributesToRetrieve: ['objectID', 'subject'],
+        attributesToRetrieve: ['objectID', 'subject', 'letterNumber'],
         hitsPerPage: rowsPerPage,
       });
 

@@ -47,6 +47,8 @@ const FormMpe = () => {
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
+
+    console.log(formData.date);
     setFormData({
       ...formData,
       [name]: files ? files[0] : value,
@@ -55,6 +57,18 @@ const FormMpe = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!formData.date) {
+      toast.error('Por favor, preencha a data');
+      return;
+    }
+
+    const year = formData.date.split('-')[0];
+    if (year.length !== 4) {
+      toast.error('Por favor, preencha uma data válida');
+      return;
+    }
+
     try {
       let docRef;
 

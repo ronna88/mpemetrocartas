@@ -55,6 +55,16 @@ const FormMetro = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.date) {
+      toast.error('Por favor, preencha a data');
+      return;
+    }
+
+    const year = formData.date.split('-')[0];
+    if (year.length !== 4) {
+      toast.error('Por favor, preencha uma data válida');
+      return;
+    }
     try {
       let docRef;
 

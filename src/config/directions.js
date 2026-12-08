@@ -4,7 +4,7 @@
  *
  * @typedef {{
  *   key: 'mpe' | 'metro', collection: string, algoliaIndex: string,
- *   path: string, newPath: string, kicker: string, title: string,
+ *   path: string, newPath: string, kicker: string, recordKicker: string, title: string,
  *   personField: 'sender' | 'receiver', personLabel: string,
  *   responseLabel: string, hasResponseDate: boolean
  * }} Direction
@@ -19,6 +19,7 @@ export const DIRECTIONS = Object.freeze({
     path: '/',
     newPath: '/new',
     kicker: 'EXPEDIDAS',
+    recordKicker: 'EXPEDIDA',
     title: 'MPE → METRÔ',
     personField: 'sender',
     personLabel: 'Emitente',
@@ -32,6 +33,7 @@ export const DIRECTIONS = Object.freeze({
     path: '/metro',
     newPath: '/metro/new',
     kicker: 'RECEBIDAS',
+    recordKicker: 'RECEBIDA',
     title: 'METRÔ → MPE',
     personField: 'receiver',
     personLabel: 'Destinatário',

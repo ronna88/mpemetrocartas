@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { defaultPeriod, isValidIsoDate } from '../lib/letters';
+import CompanyFilter from './CompanyFilter';
 
 const isUsableBound = (value) => value === '' || isValidIsoDate(value);
 
 /**
- * Search box plus period (De / Até). Search runs on Enter; the period is
+ * Search box, company (Emitente / Destinatário) and period (De / Até).
+ * Search runs on Enter; the company applies on change; the period is
  * applied as soon as both dates are valid (or empty).
  * @param {{
  *   period: { start: string, end: string },
  *   searchText: string,
  *   onPeriodChange: (period: { start: string, end: string }) => void,
  *   onSearch: (text: string) => void,
- *   onClear: (period: { start: string, end: string }) => void
+ *   onClear: (period: { start: string, end: string }) => void,
+ *   companyLabel: string,
+ *   companies: { key: string, label: string, count: number }[],
+ *   selectedCompany: string,
+ *   onCompanyChange: (key: string) => void
  * }} props
  */
 export default function FiltersBar({
@@ -20,7 +26,12 @@ export default function FiltersBar({
   onPeriodChange,
   onSearch,
   onClear,
+  companyLabel,
+  companies,
+  selectedCompany,
+  onCompanyChange,
 }) {
+
   const [query, setQuery] = useState(searchText);
   const [draft, setDraft] = useState(period);
 
@@ -60,6 +71,12 @@ export default function FiltersBar({
           onChange={handleQueryChange}
         />
       </label>
+      <CompanyFilter
+        label={companyLabel}
+        companies={companies}
+        selected={selectedCompany}
+        onChange={onCompanyChange}
+      />
       <label className="filters__field filters__field--date">
         <span className="filters__label">DE</span>
         <input

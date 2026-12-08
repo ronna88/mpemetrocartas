@@ -93,7 +93,7 @@ export default function LettersTable({
           <td className="cell--number">{letter.letterNumber || '—'}</td>
           <td className="cell--date">{formatDateBR(letter.date)}</td>
           <td>{letter.subject}</td>
-          <td className="cell--muted">{letter[direction.personField]}</td>
+          <td className="cell--muted">{letter[direction.companyField]}</td>
           <td className="cell--nowrap">
             <ResponseStatus letter={letter} />
           </td>
@@ -140,7 +140,7 @@ export default function LettersTable({
             <th scope="col">Nº da carta</th>
             <th scope="col">Data</th>
             <th scope="col">Assunto</th>
-            <th scope="col">{direction.personLabel}</th>
+            <th scope="col">{direction.companyLabel}</th>
             <th scope="col">Resposta</th>
             <th scope="col">PDF</th>
             <th scope="col">{isEditor ? 'Ações' : <span className="visually-hidden">Ações</span>}</th>

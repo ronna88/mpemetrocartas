@@ -4,7 +4,11 @@ import {
   RESPONSE_STATUS,
   buildLetterRecord,
   defaultPeriod,
+  filterByCompany,
   filterLetters,
+  listCompanies,
+  matchCompanies,
+  companyKey,
   formatDateBR,
   getResponseStatus,
   isValidIsoDate,
@@ -13,8 +17,8 @@ import {
   validateLetterForm,
 } from './letters';
 
-const MPE = { personField: 'sender', hasResponseDate: false };
-const METRO = { personField: 'receiver', hasResponseDate: true };
+const MPE = { companyField: 'sender', hasResponseDate: false };
+const METRO = { companyField: 'receiver', hasResponseDate: true };
 
 describe('getResponseStatus', () => {
   test('is answered when a response letter number exists', () => {
@@ -245,5 +249,86 @@ describe('filterLetters', () => {
     expect(filterLetters(letters, LETTER_FILTER.PENDING, withFile)).toHaveLength(summary.pending);
     expect(filterLetters(letters, LETTER_FILTER.ANSWERED, withFile)).toHaveLength(summary.answered);
     expect(filterLetters(letters, LETTER_FILTER.WITHOUT_PDF, withFile)).toHaveLength(summary.withoutPdf);
+  });
+});
+
+describe('companyKey', () => {
+  test('ignores case, accents and extra spaces', () => {
+    expect(companyKey('  João  da Silva ')).toBe(companyKey('JOAO DA SILVA'));
+  });
+
+  test('returns an empty key for missing names', () => {
+    expect(companyKey(undefined)).toBe('');
+    expect(companyKey('   ')).toBe('');
+  });
+});
+
+describe('listCompanies', () => {
+  const letters = [
+    { id: '1', sender: 'Maria' },
+    { id: '2', sender: 'joão silva' },
+    { id: '3', sender: 'João  Silva' },
+    { id: '4', sender: '' },
+    { id: '5' },
+  ];
+
+  test('groups spellings, counts letters and sorts by name', () => {
+    expect(listCompanies(letters, 'sender')).toEqual([
+      { key: companyKey('João Silva'), label: 'João Silva', count: 2 },
+      { key: companyKey('Maria'), label: 'Maria', count: 1 },
+    ]);
+  });
+
+  test('labels a group with its most frequent spelling', () => {
+    const list = listCompanies(
+      [{ sender: 'ANA' }, { sender: 'Ana' }, { sender: 'Ana' }],
+      'sender'
+    );
+    expect(list).toEqual([{ key: companyKey('ana'), label: 'Ana', count: 3 }]);
+  });
+
+  test('reads the field of the direction', () => {
+    expect(listCompanies([{ receiver: 'Pedro' }], 'receiver')).toHaveLength(1);
+    expect(listCompanies([{ receiver: 'Pedro' }], 'sender')).toEqual([]);
+  });
+});
+
+describe('filterByCompany', () => {
+  const letters = [
+    { id: '1', receiver: 'Pedro Alves' },
+    { id: '2', receiver: 'PEDRO ALVES ' },
+    { id: '3', receiver: 'Carla' },
+  ];
+
+  test('keeps the letters of the selected company in any spelling', () => {
+    const result = filterByCompany(letters, 'receiver', companyKey('pedro alves'));
+    expect(result.map((l) => l.id)).toEqual(['1', '2']);
+  });
+
+  test('keeps everything when no company is selected', () => {
+    expect(filterByCompany(letters, 'receiver', '')).toHaveLength(3);
+  });
+});
+
+describe('matchCompanies', () => {
+  const companies = [
+    { key: companyKey('Metrô SP'), label: 'Metrô SP', count: 3 },
+    { key: companyKey('MPE Engenharia'), label: 'MPE Engenharia', count: 9 },
+    { key: companyKey('Consórcio Linha 6'), label: 'Consórcio Linha 6', count: 1 },
+  ];
+  const labels = (list) => list.map((company) => company.label);
+
+  test('keeps companies containing the text anywhere, ignoring case and accents', () => {
+    expect(labels(matchCompanies(companies, 'metro'))).toEqual(['Metrô SP']);
+    expect(labels(matchCompanies(companies, 'LINHA'))).toEqual(['Consórcio Linha 6']);
+    expect(labels(matchCompanies(companies, 'ENG'))).toEqual(['MPE Engenharia']);
+  });
+
+  test('returns every company for empty text', () => {
+    expect(matchCompanies(companies, '  ')).toHaveLength(3);
+  });
+
+  test('returns nothing when no company matches', () => {
+    expect(matchCompanies(companies, 'xyz')).toEqual([]);
   });
 });

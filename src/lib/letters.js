@@ -2,7 +2,7 @@
  * Pure helpers for letters: response status, period summary, dates,
  * pagination, form validation and the record stored in Firestore.
  *
- * @typedef {{ personField: 'sender' | 'receiver', hasResponseDate: boolean }} DirectionFields
+ * @typedef {{ companyField: 'sender' | 'receiver', hasResponseDate: boolean }} DirectionFields
  * @typedef {{
  *   id?: string, date?: string, letterNumber?: string, subject?: string,
  *   sender?: string, receiver?: string, responseRequired?: string,
@@ -180,11 +180,73 @@ export function buildLetterRecord(form, direction) {
     date: text(form.date),
     letterNumber: text(form.letterNumber),
     subject: text(form.subject),
-    [direction.personField]: text(form[direction.personField]),
+    [direction.companyField]: text(form[direction.companyField]),
     responseRequired: text(form.responseRequired),
     responseLetterNumber: text(form.responseLetterNumber),
   };
   return direction.hasResponseDate
     ? { ...base, responseDate: text(form.responseDate) }
     : base;
+}
+
+const DIACRITICS = /[̀-ͯ]/g;
+const SPACES = /\s+/g;
+const tidyName = (name) => (name ?? '').trim().replace(SPACES, ' ');
+
+/**
+ * Grouping key for a sender/receiver company: same company despite case,
+ * accents or extra spaces.
+ * @param {string | undefined} name
+ * @returns {string} empty for a missing name
+ */
+export function companyKey(name) {
+  return tidyName(name).normalize('NFD').replace(DIACRITICS, '').toLowerCase();
+}
+
+/**
+ * Distinct companies in the given field, labelled with their most frequent spelling.
+ * @param {Letter[]} letters
+ * @param {'sender' | 'receiver'} field
+ * @returns {{ key: string, label: string, count: number }[]} sorted by label
+ */
+export function listCompanies(letters, field) {
+  const groups = letters.reduce((acc, letter) => {
+    const key = companyKey(letter[field]);
+    if (!key) return acc;
+    const group = acc.get(key) ?? { count: 0, spellings: new Map() };
+    const spelling = tidyName(letter[field]);
+    group.count += 1;
+    group.spellings.set(spelling, (group.spellings.get(spelling) ?? 0) + 1);
+    return acc.set(key, group);
+  }, new Map());
+
+  // Most frequent spelling; on a tie, prefer one that is not all lower case.
+  const score = ([spelling, count]) => count * 2 + (spelling !== spelling.toLowerCase() ? 1 : 0);
+  const mostFrequent = (spellings) =>
+    [...spellings].reduce((best, entry) => (score(entry) > score(best) ? entry : best))[0];
+
+  return [...groups]
+    .map(([key, { count, spellings }]) => ({ key, label: mostFrequent(spellings), count }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+}
+
+/**
+ * @param {Letter[]} letters
+ * @param {'sender' | 'receiver'} field
+ * @param {string} key from companyKey; empty keeps everything
+ * @returns {Letter[]} a new array
+ */
+export function filterByCompany(letters, field, key) {
+  return key ? letters.filter((letter) => companyKey(letter[field]) === key) : [...letters];
+}
+
+/**
+ * Companies whose name contains the typed text (case and accents ignored).
+ * @param {{ key: string, label: string, count: number }[]} companies from listCompanies
+ * @param {string} text
+ * @returns {{ key: string, label: string, count: number }[]} a new array
+ */
+export function matchCompanies(companies, text) {
+  const needle = companyKey(text);
+  return needle ? companies.filter((company) => company.key.includes(needle)) : [...companies];
 }

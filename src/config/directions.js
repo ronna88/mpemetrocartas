@@ -5,7 +5,7 @@
  * @typedef {{
  *   key: 'mpe' | 'metro', collection: string, algoliaIndex: string,
  *   path: string, newPath: string, kicker: string, recordKicker: string, title: string,
- *   personField: 'sender' | 'receiver', personLabel: string,
+ *   companyField: 'sender' | 'receiver', companyLabel: string,
  *   responseLabel: string, hasResponseDate: boolean
  * }} Direction
  */
@@ -21,8 +21,8 @@ export const DIRECTIONS = Object.freeze({
     kicker: 'EXPEDIDAS',
     recordKicker: 'EXPEDIDA',
     title: 'MPE → METRÔ',
-    personField: 'sender',
-    personLabel: 'Emitente',
+    companyField: 'sender',
+    companyLabel: 'Emitente',
     responseLabel: 'Nº da carta de resposta do METRÔ',
     hasResponseDate: false,
   }),
@@ -35,8 +35,8 @@ export const DIRECTIONS = Object.freeze({
     kicker: 'RECEBIDAS',
     recordKicker: 'RECEBIDA',
     title: 'METRÔ → MPE',
-    personField: 'receiver',
-    personLabel: 'Destinatário',
+    companyField: 'receiver',
+    companyLabel: 'Destinatário',
     responseLabel: 'Nº da carta de resposta da MPE',
     hasResponseDate: true,
   }),

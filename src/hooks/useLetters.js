@@ -7,7 +7,9 @@ import {
 import {
   LETTER_FILTER,
   defaultPeriod,
+  filterByCompany,
   filterLetters,
+  listCompanies,
   paginate,
   summarizeLetters,
 } from '../lib/letters';
@@ -28,6 +30,7 @@ export function useLetters(direction) {
   const [searchText, setSearchText] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
   const [quickFilter, setQuickFilter] = useState(LETTER_FILTER.ALL);
+  const [selectedCompany, setSelectedCompany] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState({ status: LOADING, letters: [], error: null });
   const [idsWithFile, setIdsWithFile] = useState(null);
@@ -79,15 +82,29 @@ export function useLetters(direction) {
 
   const clearQuickFilter = useCallback(() => setQuickFilter(LETTER_FILTER.ALL), []);
 
+  /** @param {string} key from companyKey; empty shows every company */
+  const applyCompany = useCallback((key) => {
+    setSelectedCompany(key);
+    setPageIndex(0);
+  }, []);
+
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
+  const companies = useMemo(
+    () => listCompanies(result.letters, direction.companyField),
+    [result.letters, direction.companyField]
+  );
+  const companyLetters = useMemo(
+    () => filterByCompany(result.letters, direction.companyField, selectedCompany),
+    [result.letters, direction.companyField, selectedCompany]
+  );
   const summary = useMemo(
-    () => summarizeLetters(result.letters, idsWithFile),
-    [result.letters, idsWithFile]
+    () => summarizeLetters(companyLetters, idsWithFile),
+    [companyLetters, idsWithFile]
   );
   const visibleLetters = useMemo(
-    () => filterLetters(result.letters, quickFilter, idsWithFile),
-    [result.letters, quickFilter, idsWithFile]
+    () => filterLetters(companyLetters, quickFilter, idsWithFile),
+    [companyLetters, quickFilter, idsWithFile]
   );
   const page = useMemo(
     () => paginate(visibleLetters, pageIndex, PAGE_SIZE),
@@ -109,6 +126,9 @@ export function useLetters(direction) {
     quickFilter,
     toggleQuickFilter,
     clearQuickFilter,
+    companies,
+    selectedCompany,
+    applyCompany,
     idsWithFile,
     reload,
   };

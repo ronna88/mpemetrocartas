@@ -7,7 +7,7 @@ const emptyForm = (direction) => ({
   date: toIsoDate(new Date()),
   letterNumber: '',
   subject: '',
-  [direction.personField]: '',
+  [direction.companyField]: '',
   responseRequired: '',
   responseLetterNumber: '',
   responseDate: '',
@@ -128,9 +128,9 @@ export default function LetterDrawer({ direction, letter, currentFileUrl, onClos
                   value={form.subject} onChange={update} />
               </label>
               <label className="field field--wide">
-                {direction.personLabel}
-                <input className="field__input" type="text" name={direction.personField}
-                  value={form[direction.personField]} onChange={update} />
+                {direction.companyLabel}
+                <input className="field__input" type="text" name={direction.companyField}
+                  value={form[direction.companyField]} onChange={update} />
               </label>
             </div>
           </fieldset>

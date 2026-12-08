@@ -78,6 +78,7 @@ export default function LettersPage({ direction, startWithNewLetter = false }) {
     letters.applySearch('');
     letters.applyPeriod(period);
     letters.clearQuickFilter();
+    letters.applyCompany('');
   };
 
   return (
@@ -106,6 +107,10 @@ export default function LettersPage({ direction, startWithNewLetter = false }) {
         onPeriodChange={letters.applyPeriod}
         onSearch={letters.applySearch}
         onClear={handleClearFilters}
+        companyLabel={direction.companyLabel}
+        companies={letters.companies}
+        selectedCompany={letters.selectedCompany}
+        onCompanyChange={letters.applyCompany}
       />
 
       <LettersTable

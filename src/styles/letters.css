@@ -124,7 +124,26 @@
   color: var(--pending-ink);
 }
 .summary__sep {
+  align-self: center;
   color: var(--line);
+}
+.summary__filter {
+  min-height: 32px;
+  padding: 2px 8px;
+  margin: 0 -8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.summary__filter:hover {
+  border-color: var(--line);
+  background: var(--surface-alt);
+}
+.summary__filter.active:not(.summary__filter--total) {
+  border-color: var(--navy);
+  background: #e8eef4;
+  color: var(--navy);
 }
 
 /* Filters */

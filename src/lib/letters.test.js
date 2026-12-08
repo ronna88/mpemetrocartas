@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import {
+  LETTER_FILTER,
   RESPONSE_STATUS,
   buildLetterRecord,
   defaultPeriod,
+  filterLetters,
   formatDateBR,
   getResponseStatus,
   isValidIsoDate,
@@ -108,10 +110,21 @@ describe('defaultPeriod', () => {
 });
 
 describe('paginate', () => {
+  test('moves to the last page when the requested page no longer exists', () => {
+    const page = paginate([1, 2, 3, 4, 5], 7, 2);
+    expect(page.items).toEqual([5]);
+    expect(page).toMatchObject({ from: 5, to: 5, hasPrevious: true, hasNext: false, index: 2 });
+  });
+
+  test('stays on the first page of an empty list', () => {
+    expect(paginate([], 3, 2)).toMatchObject({ items: [], from: 0, to: 0, index: 0 });
+  });
+
   const items = [1, 2, 3, 4, 5];
 
   test('returns the requested page slice', () => {
     expect(paginate(items, 1, 2)).toEqual({
+      index: 1,
       items: [3, 4],
       from: 3,
       to: 4,
@@ -195,5 +208,42 @@ describe('buildLetterRecord', () => {
   test('does not mutate the form', () => {
     const form = Object.freeze({ date: '2026-12-05', sender: ' a ' });
     expect(() => buildLetterRecord(form, MPE)).not.toThrow();
+  });
+});
+
+describe('filterLetters', () => {
+  const letters = [
+    { id: 'a', responseRequired: 'yes', responseLetterNumber: '' },
+    { id: 'b', responseRequired: 'yes', responseLetterNumber: 'X' },
+    { id: 'c', responseRequired: 'no', responseLetterNumber: '' },
+  ];
+  const ids = (list) => list.map((letter) => letter.id);
+
+  test('keeps every letter for the ALL filter', () => {
+    expect(ids(filterLetters(letters, LETTER_FILTER.ALL, new Set()))).toEqual(['a', 'b', 'c']);
+  });
+
+  test('keeps only letters awaiting a response for PENDING', () => {
+    expect(ids(filterLetters(letters, LETTER_FILTER.PENDING, null))).toEqual(['a']);
+  });
+
+  test('keeps only answered letters for ANSWERED', () => {
+    expect(ids(filterLetters(letters, LETTER_FILTER.ANSWERED, null))).toEqual(['b']);
+  });
+
+  test('keeps letters whose id has no PDF folder for WITHOUT_PDF', () => {
+    expect(ids(filterLetters(letters, LETTER_FILTER.WITHOUT_PDF, new Set(['b'])))).toEqual(['a', 'c']);
+  });
+
+  test('keeps every letter for WITHOUT_PDF when the folder list is unknown', () => {
+    expect(filterLetters(letters, LETTER_FILTER.WITHOUT_PDF, null)).toHaveLength(3);
+  });
+
+  test('agrees with the summary counts', () => {
+    const withFile = new Set(['b']);
+    const summary = summarizeLetters(letters, withFile);
+    expect(filterLetters(letters, LETTER_FILTER.PENDING, withFile)).toHaveLength(summary.pending);
+    expect(filterLetters(letters, LETTER_FILTER.ANSWERED, withFile)).toHaveLength(summary.answered);
+    expect(filterLetters(letters, LETTER_FILTER.WITHOUT_PDF, withFile)).toHaveLength(summary.withoutPdf);
   });
 });

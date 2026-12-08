@@ -77,6 +77,7 @@ export default function LettersPage({ direction, startWithNewLetter = false }) {
   const handleClearFilters = (period) => {
     letters.applySearch('');
     letters.applyPeriod(period);
+    letters.clearQuickFilter();
   };
 
   return (
@@ -95,6 +96,8 @@ export default function LettersPage({ direction, startWithNewLetter = false }) {
         period={letters.period}
         searchText={letters.searchText}
         isLoading={letters.isLoading}
+        quickFilter={letters.quickFilter}
+        onQuickFilter={letters.toggleQuickFilter}
       />
 
       <FiltersBar
@@ -120,8 +123,8 @@ export default function LettersPage({ direction, startWithNewLetter = false }) {
 
       <Pagination
         page={letters.page}
-        onPrevious={() => letters.goToPage(letters.pageIndex - 1)}
-        onNext={() => letters.goToPage(letters.pageIndex + 1)}
+        onPrevious={() => letters.goToPage(letters.page.index - 1)}
+        onNext={() => letters.goToPage(letters.page.index + 1)}
       />
 
       {isDrawerOpen && (

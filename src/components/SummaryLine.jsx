@@ -1,4 +1,4 @@
-import { formatDateBR } from '../lib/letters';
+import { LETTER_FILTER, formatDateBR } from '../lib/letters';
 
 /**
  * @param {{ start: string, end: string }} period
@@ -18,15 +18,45 @@ const Separator = () => (
 );
 
 /**
- * One-line summary of the loaded letters: total, pending, answered, without PDF.
+ * A count that filters the table when clicked; clicking it again shows everything.
+ * @param {{ value: number, label: string, isActive: boolean, isPending?: boolean,
+ *   onClick: () => void }} props
+ */
+function FilterCount({ value, label, isActive, isPending = false, onClick }) {
+  const valueClass = isPending ? 'summary__value summary__value--pending' : 'summary__value';
+  return (
+    <button
+      type="button"
+      className={isActive ? 'summary__filter active' : 'summary__filter'}
+      aria-pressed={isActive}
+      title={isActive ? 'Mostrar todas as cartas' : `Mostrar só as cartas: ${label}`}
+      onClick={onClick}
+    >
+      <strong className={valueClass}>{value}</strong> {label}
+    </button>
+  );
+}
+
+/**
+ * Summary of the loaded letters. Pending, answered and without-PDF counts
+ * double as quick filters for the table.
  * @param {{
  *   summary: { total: number, pending: number, answered: number, withoutPdf: number | null },
  *   period: { start: string, end: string },
  *   searchText: string,
- *   isLoading: boolean
+ *   isLoading: boolean,
+ *   quickFilter: string,
+ *   onQuickFilter: (filter: string) => void
  * }} props
  */
-export default function SummaryLine({ summary, period, searchText, isLoading }) {
+export default function SummaryLine({
+  summary,
+  period,
+  searchText,
+  isLoading,
+  quickFilter,
+  onQuickFilter,
+}) {
   if (isLoading) {
     return (
       <p className="summary" role="status">
@@ -38,31 +68,44 @@ export default function SummaryLine({ summary, period, searchText, isLoading }) 
   const scope = searchText
     ? `resultado(s) para “${searchText}”`
     : `cartas ${describePeriod(period)}`;
+  const isAll = quickFilter === LETTER_FILTER.ALL;
 
   return (
-    <p className="summary" role="status">
-      <span>
+    <div className="summary" role="group" aria-label="Resumo e filtros rápidos">
+      <button
+        type="button"
+        className={isAll ? 'summary__filter summary__filter--total active' : 'summary__filter summary__filter--total'}
+        aria-pressed={isAll}
+        onClick={() => onQuickFilter(LETTER_FILTER.ALL)}
+      >
         <strong className="summary__value">{summary.total}</strong> {scope}
-      </span>
+      </button>
       <Separator />
-      <span>
-        <strong className="summary__value summary__value--pending">
-          {summary.pending}
-        </strong>{' '}
-        aguardando resposta
-      </span>
+      <FilterCount
+        value={summary.pending}
+        label="aguardando resposta"
+        isPending
+        isActive={quickFilter === LETTER_FILTER.PENDING}
+        onClick={() => onQuickFilter(LETTER_FILTER.PENDING)}
+      />
       <Separator />
-      <span>
-        <strong className="summary__value">{summary.answered}</strong> respondidas
-      </span>
+      <FilterCount
+        value={summary.answered}
+        label="respondidas"
+        isActive={quickFilter === LETTER_FILTER.ANSWERED}
+        onClick={() => onQuickFilter(LETTER_FILTER.ANSWERED)}
+      />
       {summary.withoutPdf !== null && (
         <>
           <Separator />
-          <span>
-            <strong className="summary__value">{summary.withoutPdf}</strong> sem PDF
-          </span>
+          <FilterCount
+            value={summary.withoutPdf}
+            label="sem PDF"
+            isActive={quickFilter === LETTER_FILTER.WITHOUT_PDF}
+            onClick={() => onQuickFilter(LETTER_FILTER.WITHOUT_PDF)}
+          />
         </>
       )}
-    </p>
+    </div>
   );
 }

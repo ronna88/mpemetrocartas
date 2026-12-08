@@ -4,7 +4,13 @@ import {
   listIdsWithFile,
   searchLetters,
 } from '../services/letterRepository';
-import { defaultPeriod, paginate, summarizeLetters } from '../lib/letters';
+import {
+  LETTER_FILTER,
+  defaultPeriod,
+  filterLetters,
+  paginate,
+  summarizeLetters,
+} from '../lib/letters';
 
 export const PAGE_SIZE = 20;
 
@@ -21,6 +27,7 @@ export function useLetters(direction) {
   const [period, setPeriod] = useState(() => defaultPeriod());
   const [searchText, setSearchText] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
+  const [quickFilter, setQuickFilter] = useState(LETTER_FILTER.ALL);
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState({ status: LOADING, letters: [], error: null });
   const [idsWithFile, setIdsWithFile] = useState(null);
@@ -64,15 +71,27 @@ export function useLetters(direction) {
     setPageIndex(0);
   }, []);
 
+  /** Selecting the active filter again turns it off. */
+  const toggleQuickFilter = useCallback((filter) => {
+    setQuickFilter((current) => (current === filter ? LETTER_FILTER.ALL : filter));
+    setPageIndex(0);
+  }, []);
+
+  const clearQuickFilter = useCallback(() => setQuickFilter(LETTER_FILTER.ALL), []);
+
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
   const summary = useMemo(
     () => summarizeLetters(result.letters, idsWithFile),
     [result.letters, idsWithFile]
   );
+  const visibleLetters = useMemo(
+    () => filterLetters(result.letters, quickFilter, idsWithFile),
+    [result.letters, quickFilter, idsWithFile]
+  );
   const page = useMemo(
-    () => paginate(result.letters, pageIndex, PAGE_SIZE),
-    [result.letters, pageIndex]
+    () => paginate(visibleLetters, pageIndex, PAGE_SIZE),
+    [visibleLetters, pageIndex]
   );
 
   return {
@@ -87,6 +106,9 @@ export function useLetters(direction) {
     applyPeriod,
     searchText,
     applySearch,
+    quickFilter,
+    toggleQuickFilter,
+    clearQuickFilter,
     idsWithFile,
     reload,
   };

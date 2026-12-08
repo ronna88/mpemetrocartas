@@ -40,16 +40,40 @@ export function getResponseStatus(letter) {
  * @returns {{ total: number, pending: number, answered: number, withoutPdf: number | null }}
  */
 export function summarizeLetters(letters, idsWithFile) {
-  const countStatus = (status) =>
-    letters.filter((letter) => getResponseStatus(letter) === status).length;
+  const count = (filter) => filterLetters(letters, filter, idsWithFile).length;
   return {
     total: letters.length,
-    pending: countStatus(RESPONSE_STATUS.PENDING),
-    answered: countStatus(RESPONSE_STATUS.ANSWERED),
-    withoutPdf: idsWithFile
-      ? letters.filter((letter) => !idsWithFile.has(letter.id)).length
-      : null,
+    pending: count(LETTER_FILTER.PENDING),
+    answered: count(LETTER_FILTER.ANSWERED),
+    withoutPdf: idsWithFile ? count(LETTER_FILTER.WITHOUT_PDF) : null,
   };
+}
+
+/** Quick filters offered by the summary line. */
+export const LETTER_FILTER = Object.freeze({
+  ALL: 'all',
+  PENDING: 'pending',
+  ANSWERED: 'answered',
+  WITHOUT_PDF: 'withoutPdf',
+});
+
+/**
+ * @param {Letter[]} letters
+ * @param {string} filter one of LETTER_FILTER
+ * @param {Set<string> | null} idsWithFile null when unknown: WITHOUT_PDF then keeps everything
+ * @returns {Letter[]} a new array; the input is not changed
+ */
+export function filterLetters(letters, filter, idsWithFile) {
+  switch (filter) {
+    case LETTER_FILTER.PENDING:
+      return letters.filter((l) => getResponseStatus(l) === RESPONSE_STATUS.PENDING);
+    case LETTER_FILTER.ANSWERED:
+      return letters.filter((l) => getResponseStatus(l) === RESPONSE_STATUS.ANSWERED);
+    case LETTER_FILTER.WITHOUT_PDF:
+      return idsWithFile ? letters.filter((l) => !idsWithFile.has(l.id)) : [...letters];
+    default:
+      return [...letters];
+  }
 }
 
 /**
@@ -106,16 +130,20 @@ export function defaultPeriod(today = new Date()) {
  * @param {T[]} items
  * @param {number} page zero-based
  * @param {number} pageSize
+ * @returns {{ index: number, items: T[], from: number, to: number, total: number, hasPrevious: boolean, hasNext: boolean }} index is the page actually shown (clamped to the last page)
  */
 export function paginate(items, page, pageSize) {
-  const start = page * pageSize;
+  const lastIndex = Math.max(0, Math.ceil(items.length / pageSize) - 1);
+  const index = Math.min(Math.max(0, page), lastIndex);
+  const start = index * pageSize;
   const pageItems = items.slice(start, start + pageSize);
   return {
+    index,
     items: pageItems,
     from: pageItems.length ? start + 1 : 0,
     to: start + pageItems.length,
     total: items.length,
-    hasPrevious: page > 0,
+    hasPrevious: index > 0,
     hasNext: start + pageSize < items.length,
   };
 }

@@ -5,12 +5,14 @@ Entrada (em .legacy/, fora do git):
   cartas-pdfs.tsv                                   find ... -printf '%p\\t%s\\t%TY-%Tm-%Td\\n'
 Saída (em .legacy/saida/):
   arquivo_cartas_mpe_metro.sql   cria SÓ o banco novo (falha se ele já existir)
+  arquivo_cartas_mpe_metro.json  as mesmas linhas, para importar_firestore.js
   copiar_pdfs.sh                 copia (nunca move nem apaga) PDFs para as pastas dos IDs novos
   relatorio/*.csv, resumo.txt    tudo o que foi decidido, para revisão
 
 Uso: python3 scripts/arquivo-legado/gerar_banco_arquivo.py [pasta .legacy]
 """
 import csv
+import json
 import datetime
 import re
 import sys
@@ -386,6 +388,12 @@ def write_sql(archive, path):
         handle.write("COMMIT;\n")
 
 
+def write_json(archive, path):
+    """Mesmas linhas do SQL, para o importador do Firestore (importar_firestore.js)."""
+    payload = {**archive.letters, "pdfs": archive.pdf_rows}
+    Path(path).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+
 def write_copy_script(archive, path):
     lines = [
         "#!/bin/bash",
@@ -465,6 +473,7 @@ def main():
     out = base / "saida"
     out.mkdir(exist_ok=True)
     write_sql(archive, out / f"{DB_NAME}.sql")
+    write_json(archive, out / f"{DB_NAME}.json")
     write_copy_script(archive, out / "copiar_pdfs.sh")
     write_reports(archive, out / "relatorio")
     text = summary(archive, old, new)

@@ -1,0 +1,13 @@
+node_modules
+.env
+# Legacy PHP system exports (internal data, never commit)
+.legacy/
+cartas-*.tsv
+cartas*.sql
+
+# Generated / local tooling
+__pycache__/
+coverage/
+dist/
+default.profraw
+.playwright-mcp/

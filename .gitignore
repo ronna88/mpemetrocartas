@@ -11,3 +11,7 @@ coverage/
 dist/
 default.profraw
 .playwright-mcp/
+
+# Firebase service-account keys (secret, never commit)
+*firebase-adminsdk*.json
+serviceAccount*.json

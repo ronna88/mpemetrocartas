@@ -1,0 +1,166 @@
+/* MPE design tokens and base elements (Opção B — registro técnico). */
+:root {
+  --navy: #002a4e;
+  --navy-hover: #0b4a80;
+  --navy-tint: #b9c8d8;
+  --ink: #15202b;
+  --ink-soft: #4a5562;
+  --muted: #5d6773;
+  --placeholder: #6b737d;
+  --line-strong: #9aa4af;
+  --line: #c9cfd6;
+  --line-soft: #e1e5ea;
+  --surface: #ffffff;
+  --surface-alt: #f2f4f6;
+  --pending-ink: #8a4200;
+  --pending-mark: #d9822b;
+  --danger: #a12a2a;
+  --danger-bg: #fdecec;
+  --danger-ink: #8f1f1f;
+
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-condensed: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --page-max: 1360px;
+  --page-pad: 40px;
+  --touch: 44px;
+
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+a {
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+a:hover {
+  color: var(--navy-hover);
+  text-decoration: underline;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 0 20px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.btn--primary {
+  background: var(--navy);
+  color: #fff;
+}
+.btn--primary:hover:not(:disabled) {
+  background: var(--navy-hover);
+}
+.btn--secondary {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.btn--link {
+  min-height: var(--touch);
+  padding: 0 10px;
+  background: transparent;
+  color: var(--navy);
+}
+.btn--link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.btn--danger {
+  color: var(--danger);
+}
+.btn--dashed {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px dashed #8a94a0;
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 13px;
+}
+
+/* Form fields */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.field__input {
+  min-height: var(--touch);
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.field__input--mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+textarea.field__input {
+  padding: 10px;
+  resize: vertical;
+}
+
+/* Toasts (react-toastify) follow the square, navy style. */
+.Toastify__toast {
+  border-radius: 0;
+  font-family: var(--font-sans);
+}

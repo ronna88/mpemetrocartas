@@ -1,85 +1,62 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useRef,
-} from 'react';
-import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './firebase';
 
-const AuthContext = createContext();
+const INACTIVITY_LIMIT_MS = 60 * 60 * 1000;
+const ACTIVITY_EVENTS = ['click', 'mousemove', 'keydown', 'scroll', 'touchstart'];
 
-export const AuthProvider = ({ children }) => {
+const EDITORS = (import.meta.env.VITE_EDITORS ?? '')
+  .split(',')
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
+
+/**
+ * Display role only: real permissions must be enforced by Firestore/Storage rules.
+ * @param {string | null | undefined} email
+ * @returns {'editor' | 'viewer'}
+ */
+const roleFor = (email) => (EDITORS.includes((email ?? '').toLowerCase()) ? 'editor' : 'viewer');
+
+const AuthContext = createContext({ user: null, role: null, loading: true, logout: async () => {} });
+
+export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [role, setRole] = useState(null);
-  const inactivityTimeout = useRef(null);
+  const [loading, setLoading] = useState(true);
+  const timer = useRef(null);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        const editors = import.meta.env.VITE_EDITORS.split(',');
-        if (editors.includes(currentUser.email)) {
-          setRole('editor');
-        } else {
-          setRole('viewer');
-        }
-        startInactivityTimer();
-      } else {
-        clearInactivityTimer();
-        setRole(null);
-      }
-    });
+  const logout = useCallback(() => signOut(auth), []);
 
-    return () => unsubscribe();
-  }, []);
-
-  const startInactivityTimer = () => {
-    clearInactivityTimer();
-    inactivityTimeout.current = setTimeout(() => {
-      logout();
-    }, 3600000); // 1 hora em milissegundos
-  };
-
-  const clearInactivityTimer = () => {
-    if (inactivityTimeout.current) {
-      clearTimeout(inactivityTimeout.current);
-    }
-  };
-
-  const resetInactivityTimer = () => {
-    if (user) {
-      startInactivityTimer();
-    }
-  };
-
-  const logout = async () => {
-    await signOut(auth);
-  };
-
-  useEffect(() => {
-    const events = ['click', 'mousemove', 'keydown', 'scroll', 'touchstart'];
-    const resetTimer = () => resetInactivityTimer();
-
-    events.forEach((event) => {
-      window.addEventListener(event, resetTimer);
-    });
-
-    return () => {
-      events.forEach((event) => {
-        window.removeEventListener(event, resetTimer);
-      });
-    };
-  }, [user]);
-
-  return (
-    <AuthContext.Provider value={{ user, role, logout }}>
-      {children}
-    </AuthContext.Provider>
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (currentUser) => {
+        setUser(currentUser);
+        setLoading(false);
+      }),
+    []
   );
-};
 
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+  useEffect(() => {
+    if (!user) return undefined;
+    const restart = () => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        logout().catch((error) => console.error('Erro no logout por inatividade:', error));
+      }, INACTIVITY_LIMIT_MS);
+    };
+    restart();
+    ACTIVITY_EVENTS.forEach((name) => window.addEventListener(name, restart, { passive: true }));
+    return () => {
+      clearTimeout(timer.current);
+      ACTIVITY_EVENTS.forEach((name) => window.removeEventListener(name, restart));
+    };
+  }, [user, logout]);
+
+  const value = useMemo(
+    () => ({ user, role: user ? roleFor(user.email) : null, loading, logout }),
+    [user, loading, logout]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export const useAuth = () => useContext(AuthContext);

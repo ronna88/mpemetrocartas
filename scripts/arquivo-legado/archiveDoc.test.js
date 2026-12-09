@@ -51,6 +51,11 @@ describe('toArchiveDoc', () => {
     });
   });
 
+  test('reads cabe_resposta written as text, as the generated JSON has it', () => {
+    expect(toArchiveDoc('mpe_metro', { ...sentRow, cabe_resposta: '1' }, []).data.responseRequired).toBe('yes');
+    expect(toArchiveDoc('mpe_metro', { ...sentRow, cabe_resposta: '0' }, []).data.responseRequired).toBe('');
+  });
+
   test('maps a received letter with receiver and response date', () => {
     const { data } = toArchiveDoc('metro_mpe', receivedRow, []);
 

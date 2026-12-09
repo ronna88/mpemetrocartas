@@ -32,7 +32,8 @@ export function toArchiveDoc(sentido, row, pdfs) {
     letterNumber: text(row.num_carta),
     subject: text(row.assunto),
     [company]: text(row[legacyCompany]),
-    responseRequired: row.cabe_resposta === 1 ? 'yes' : '',
+    // The dump gives tinyint values as text ('1'); 0 is the legacy default, so it means "not filled".
+    responseRequired: Number(row.cabe_resposta) === 1 ? 'yes' : '',
     responseLetterNumber: text(row[fields.response]),
     ...(fields.responseDate ? { responseDate: text(row[fields.responseDate]) } : {}),
     pdfs: pdfs.map((p) => ({ path: p.caminho, size: p.tamanho })),

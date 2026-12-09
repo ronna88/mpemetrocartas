@@ -53,6 +53,37 @@
   font-size: 12px;
 }
 
+/* Sections: Cartas / Arquivo */
+.sections {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+.sections__link {
+  padding: 6px 12px;
+  font-family: var(--font-condensed);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--placeholder);
+}
+.sections__link:hover {
+  color: var(--navy);
+  text-decoration: none;
+}
+.sections__link.active {
+  color: #fff;
+  background: var(--navy);
+}
+
+/* PDF links (archive letters may have several) */
+.pdf-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* Main column */
 .letters {
   display: flex;

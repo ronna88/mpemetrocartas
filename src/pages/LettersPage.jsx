@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import DirectionTabs from '../components/DirectionTabs';
@@ -9,13 +9,16 @@ import Pagination from '../components/Pagination';
 import SummaryLine from '../components/SummaryLine';
 import { useFileUrls } from '../hooks/useFileUrls';
 import { useLetters } from '../hooks/useLetters';
+import { archivePdfLinks } from '../lib/archive';
 import { deleteLetter, replaceLetterFile } from '../services/letterRepository';
 import { useAuth } from '../services/auth';
 
 const PDF_MIME = 'application/pdf';
+const ARCHIVE_PDF_BASE = import.meta.env.VITE_ARCHIVE_PDF_BASE;
 
 /**
  * Letters of one direction: tabs, summary, filters, table and the form panel.
+ * Archive directions are read-only and link their PDFs on the office server.
  * @param {{
  *   direction: import('../config/directions').Direction,
  *   startWithNewLetter?: boolean
@@ -23,11 +26,20 @@ const PDF_MIME = 'application/pdf';
  */
 export default function LettersPage({ direction, startWithNewLetter = false }) {
   const { role } = useAuth();
-  const isEditor = role === 'editor';
+  const { isArchive } = direction;
+  const isEditor = role === 'editor' && !isArchive;
   const navigate = useNavigate();
   const letters = useLetters(direction);
-  const pageIds = letters.page.items.map((letter) => letter.id);
-  const fileUrls = useFileUrls(pageIds, letters.idsWithFile);
+  const pageIds = isArchive ? [] : letters.page.items.map((letter) => letter.id);
+  const storageUrls = useFileUrls(pageIds, letters.idsWithFile);
+  const archiveUrls = useMemo(
+    () =>
+      Object.fromEntries(
+        letters.page.items.map((letter) => [letter.id, archivePdfLinks(letter, ARCHIVE_PDF_BASE)])
+      ),
+    [letters.page.items]
+  );
+  const fileUrls = isArchive ? archiveUrls : storageUrls;
   const [editing, setEditing] = useState(null);
 
   const isCreating = startWithNewLetter && isEditor;
@@ -84,7 +96,7 @@ export default function LettersPage({ direction, startWithNewLetter = false }) {
   return (
     <main className="page letters">
       <div className="letters__top">
-        <DirectionTabs activeKey={direction.key} />
+        <DirectionTabs activeKey={direction.key} isArchive={isArchive} />
         {isEditor && (
           <Link className="btn btn--primary letters__new" to={direction.newPath}>
             + Registrar carta
@@ -99,6 +111,7 @@ export default function LettersPage({ direction, startWithNewLetter = false }) {
         isLoading={letters.isLoading}
         quickFilter={letters.quickFilter}
         onQuickFilter={letters.toggleQuickFilter}
+        searchInPeriod={isArchive}
       />
 
       <FiltersBar
@@ -111,6 +124,8 @@ export default function LettersPage({ direction, startWithNewLetter = false }) {
         companies={letters.companies}
         selectedCompany={letters.selectedCompany}
         onCompanyChange={letters.applyCompany}
+        resetPeriod={letters.resetPeriod}
+        searchInPeriod={isArchive}
       />
 
       <LettersTable

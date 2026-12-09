@@ -7,7 +7,8 @@ const isUsableBound = (value) => value === '' || isValidIsoDate(value);
 /**
  * Search box, company (Emitente / Destinatário) and period (De / Até).
  * Search runs on Enter; the company applies on change; the period is
- * applied as soon as both dates are valid (or empty).
+ * applied as soon as both dates are valid (or empty). A search that covers
+ * every date (Algolia) locks the period; one inside the period does not.
  * @param {{
  *   period: { start: string, end: string },
  *   searchText: string,
@@ -17,7 +18,9 @@ const isUsableBound = (value) => value === '' || isValidIsoDate(value);
  *   companyLabel: string,
  *   companies: { key: string, label: string, count: number }[],
  *   selectedCompany: string,
- *   onCompanyChange: (key: string) => void
+ *   onCompanyChange: (key: string) => void,
+ *   resetPeriod?: () => { start: string, end: string },
+ *   searchInPeriod?: boolean
  * }} props
  */
 export default function FiltersBar({
@@ -30,7 +33,10 @@ export default function FiltersBar({
   companies,
   selectedCompany,
   onCompanyChange,
+  resetPeriod = defaultPeriod,
+  searchInPeriod = false,
 }) {
+  const isPeriodLocked = Boolean(searchText) && !searchInPeriod;
 
   const [query, setQuery] = useState(searchText);
   const [draft, setDraft] = useState(period);
@@ -53,7 +59,7 @@ export default function FiltersBar({
   };
 
   const handleClear = () => {
-    const next = defaultPeriod();
+    const next = resetPeriod();
     setQuery('');
     setDraft(next);
     onClear(next);
@@ -66,7 +72,11 @@ export default function FiltersBar({
         <input
           className="filters__input"
           type="search"
-          placeholder="assunto ou nº da carta — Enter para buscar"
+          placeholder={
+            searchInPeriod
+              ? 'assunto, nº ou empresa, no período — Enter para buscar'
+              : 'assunto ou nº da carta — Enter para buscar'
+          }
           value={query}
           onChange={handleQueryChange}
         />
@@ -84,7 +94,7 @@ export default function FiltersBar({
           type="date"
           value={draft.start}
           onChange={updateDate('start')}
-          disabled={Boolean(searchText)}
+          disabled={isPeriodLocked}
         />
       </label>
       <label className="filters__field filters__field--date">
@@ -94,7 +104,7 @@ export default function FiltersBar({
           type="date"
           value={draft.end}
           onChange={updateDate('end')}
-          disabled={Boolean(searchText)}
+          disabled={isPeriodLocked}
         />
       </label>
       <button type="submit" className="visually-hidden">

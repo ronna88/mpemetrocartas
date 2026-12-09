@@ -13,6 +13,7 @@ import {
   paginate,
   summarizeLetters,
 } from '../lib/letters';
+import { filterByText, idsWithArchivePdf } from '../lib/archive';
 
 export const PAGE_SIZE = 20;
 
@@ -20,26 +21,32 @@ const LOADING = 'loading';
 const READY = 'ready';
 const FAILED = 'error';
 
+/** @param {import('../config/directions').Direction} direction */
+const startingPeriod = (direction) => direction.initialPeriod ?? defaultPeriod();
+
 /**
  * Letters of one direction for the current period or search, with the
- * period summary and client-side pagination.
+ * period summary and client-side pagination. Archive directions search
+ * inside the loaded period and read their PDFs from each letter.
  * @param {import('../config/directions').Direction} direction
  */
 export function useLetters(direction) {
-  const [period, setPeriod] = useState(() => defaultPeriod());
+  const [period, setPeriod] = useState(() => startingPeriod(direction));
   const [searchText, setSearchText] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
   const [quickFilter, setQuickFilter] = useState(LETTER_FILTER.ALL);
   const [selectedCompany, setSelectedCompany] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState({ status: LOADING, letters: [], error: null });
-  const [idsWithFile, setIdsWithFile] = useState(null);
+  const [storageIds, setStorageIds] = useState(null);
+  const { isArchive, companyField } = direction;
+  const remoteSearch = isArchive ? '' : searchText;
 
   useEffect(() => {
     let active = true;
     setResult((previous) => ({ ...previous, status: LOADING }));
-    const request = searchText
-      ? searchLetters(direction, searchText)
+    const request = remoteSearch
+      ? searchLetters(direction, remoteSearch)
       : fetchLetters(direction, period);
     request
       .then((letters) => {
@@ -52,17 +59,18 @@ export function useLetters(direction) {
     return () => {
       active = false;
     };
-  }, [direction, period, searchText, reloadKey]);
+  }, [direction, period, remoteSearch, reloadKey]);
 
   useEffect(() => {
+    if (isArchive) return undefined;
     let active = true;
     listIdsWithFile().then((ids) => {
-      if (active) setIdsWithFile(ids);
+      if (active) setStorageIds(ids);
     });
     return () => {
       active = false;
     };
-  }, [reloadKey]);
+  }, [isArchive, reloadKey]);
 
   const applyPeriod = useCallback((next) => {
     setPeriod(next);
@@ -90,13 +98,23 @@ export function useLetters(direction) {
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
+  const archiveIds = useMemo(
+    () => (isArchive ? idsWithArchivePdf(result.letters) : null),
+    [isArchive, result.letters]
+  );
+  const idsWithFile = isArchive ? archiveIds : storageIds;
+
+  const matchingLetters = useMemo(
+    () => (isArchive ? filterByText(result.letters, searchText, companyField) : result.letters),
+    [isArchive, result.letters, searchText, companyField]
+  );
   const companies = useMemo(
-    () => listCompanies(result.letters, direction.companyField),
-    [result.letters, direction.companyField]
+    () => listCompanies(matchingLetters, companyField),
+    [matchingLetters, companyField]
   );
   const companyLetters = useMemo(
-    () => filterByCompany(result.letters, direction.companyField, selectedCompany),
-    [result.letters, direction.companyField, selectedCompany]
+    () => filterByCompany(matchingLetters, companyField, selectedCompany),
+    [matchingLetters, companyField, selectedCompany]
   );
   const summary = useMemo(
     () => summarizeLetters(companyLetters, idsWithFile),
@@ -131,5 +149,6 @@ export function useLetters(direction) {
     applyCompany,
     idsWithFile,
     reload,
+    resetPeriod: () => startingPeriod(direction),
   };
 }

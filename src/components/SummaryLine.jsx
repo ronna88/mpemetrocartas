@@ -46,7 +46,8 @@ function FilterCount({ value, label, isActive, isPending = false, onClick }) {
  *   searchText: string,
  *   isLoading: boolean,
  *   quickFilter: string,
- *   onQuickFilter: (filter: string) => void
+ *   onQuickFilter: (filter: string) => void,
+ *   searchInPeriod?: boolean
  * }} props
  */
 export default function SummaryLine({
@@ -56,6 +57,7 @@ export default function SummaryLine({
   isLoading,
   quickFilter,
   onQuickFilter,
+  searchInPeriod = false,
 }) {
   if (isLoading) {
     return (
@@ -65,9 +67,11 @@ export default function SummaryLine({
     );
   }
 
-  const scope = searchText
-    ? `resultado(s) para “${searchText}”`
-    : `cartas ${describePeriod(period)}`;
+  const periodText = describePeriod(period);
+  const searchScope = searchInPeriod
+    ? `resultado(s) para “${searchText}” ${periodText}`
+    : `resultado(s) para “${searchText}”`;
+  const scope = searchText ? searchScope : `cartas ${periodText}`;
   const isAll = quickFilter === LETTER_FILTER.ALL;
 
   return (

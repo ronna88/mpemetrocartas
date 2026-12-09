@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
-import { DIRECTIONS } from '../config/directions';
+import { ARCHIVE_DIRECTIONS, DIRECTIONS } from '../config/directions';
 
 /**
- * Tabs that switch between sent (MPE → METRÔ) and received (METRÔ → MPE) letters.
- * @param {{ activeKey: 'mpe' | 'metro' }} props
+ * Tabs that switch between sent (MPE → METRÔ) and received (METRÔ → MPE) letters,
+ * within the current letters or within the archive.
+ * @param {{ activeKey: string, isArchive?: boolean }} props
  */
-export default function DirectionTabs({ activeKey }) {
+export default function DirectionTabs({ activeKey, isArchive = false }) {
+  const directions = isArchive ? ARCHIVE_DIRECTIONS : DIRECTIONS;
   return (
     <nav className="tabs" aria-label="Sentido das cartas">
-      {Object.values(DIRECTIONS).map((direction) => {
+      {Object.values(directions).map((direction) => {
         const isActive = direction.key === activeKey;
         return (
           <Link

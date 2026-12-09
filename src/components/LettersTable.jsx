@@ -4,19 +4,33 @@ import ResponseStatus from './ResponseStatus';
 const COLUMN_COUNT = 7;
 
 /**
- * PDF column: link when there is a PDF, attach button for editors, dash otherwise.
- * @param {{ url: string | null | undefined, isEditor: boolean, letterNumber: string,
- *   onAttach: (file: File) => void }} props
+ * Links to a letter's PDFs: "Abrir" for the first, then "2", "3"…
+ * @param {{ urls: string[], letterNumber: string }} props
+ */
+function PdfLinks({ urls, letterNumber }) {
+  return (
+    <span className="pdf-links">
+      {urls.map((href, index) => (
+        <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+          {index === 0 ? 'Abrir' : index + 1} ↗
+          <span className="visually-hidden">
+            {' '}PDF {urls.length > 1 ? `${index + 1} ` : ''}da carta {letterNumber}
+          </span>
+        </a>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * PDF column: links when there is a PDF, attach button for editors, dash otherwise.
+ * @param {{ url: string | string[] | null | undefined, isEditor: boolean,
+ *   letterNumber: string, onAttach: (file: File) => void }} props
  */
 function PdfCell({ url, isEditor, letterNumber, onAttach }) {
   if (url === undefined) return <span className="cell--muted">…</span>;
-  if (url) {
-    return (
-      <a href={url} target="_blank" rel="noopener noreferrer">
-        Abrir ↗<span className="visually-hidden"> PDF da carta {letterNumber}</span>
-      </a>
-    );
-  }
+  const urls = [url].flat().filter(Boolean);
+  if (urls.length) return <PdfLinks urls={urls} letterNumber={letterNumber} />;
   if (!isEditor) return <span className="cell--muted">—</span>;
   return (
     <label className="btn btn--dashed">
@@ -52,7 +66,7 @@ function MessageRow({ children }) {
  *   letters: import('../lib/letters').Letter[],
  *   isLoading: boolean,
  *   hasFailed: boolean,
- *   fileUrls: Record<string, string | null>,
+ *   fileUrls: Record<string, string | string[] | null>,
  *   isEditor: boolean,
  *   onRetry: () => void,
  *   onEdit: (letter: object) => void,
